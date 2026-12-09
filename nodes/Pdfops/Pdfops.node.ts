@@ -21,7 +21,7 @@ import { decodeApiBody, decodeApiError } from './decodeApiError';
 const BASE_URL = 'https://pdfops.dev';
 
 /** Sent as X-Pdfops-Client-Version — keep in step with n8n/package.json (asserted in tests). */
-const NODE_PACKAGE_VERSION = '0.6.0';
+const NODE_PACKAGE_VERSION = '0.7.0';
 
 /** A response header counts as true when its first comma-separated token is "true". */
 function headerTrue(value: unknown): boolean {
@@ -401,7 +401,7 @@ const OPERATION_PROPERTIES: INodeProperties[] = [
 				value: 'extractText',
 				action: 'Extract text and tables from a PDF',
 				description:
-					'Read the text of a PDF with a text layer, page by page, plus the tables found on the pages, as JSON, plain text or an Excel workbook. Scanned pages are not read (no OCR).',
+					'Read the text of a PDF with a text layer, page by page, plus the tables found on the pages, as JSON, plain text or an Excel workbook. Scanned pages are read only with Read Scanned Pages (OCR) on.',
 			},
 			{
 				name: 'Find',
@@ -982,6 +982,14 @@ export class Pdfops implements INodeType {
 							'Most hits to return (1-1000). When the result has truncated true and nextPage is not null, the search stopped early: run it again with the same Query and options and Pages set to nextPage followed by a dash (for example 4-), keeping any page filter you used before and dropping pages below nextPage. No hit is repeated. Check pagesSkipped on every response: a page listed there held more hits than Max Hits (or was too large), only its first hits were returned, and no later request returns the rest, so raise Max Hits or narrow the Query for that page.',
 					},
 					{
+						displayName: 'Read Scanned Pages (OCR)',
+						name: 'ocr',
+						type: 'boolean',
+						default: false,
+						description:
+							'Whether to read the selected pages by optical character recognition, for scans that have no text layer. English only. Needs an API key and counts as 5 calls whether or not a page needs it. A call reads about 12 pages: when the result has a nextPage that is not null, run it again with Pages set to nextPage followed by a dash (for example 13-). Off by default.',
+					},
+					{
 						displayName: 'Regex',
 						name: 'regex',
 						type: 'boolean',
@@ -1041,6 +1049,17 @@ export class Pdfops implements INodeType {
 				],
 				default: 'json',
 				displayOptions: { show: { operation: ['extractText'], textFormat: ['json'] } },
+			},
+			{
+				displayName: 'Read Scanned Pages (OCR)',
+				name: 'ocr',
+				type: 'boolean',
+				default: false,
+				description:
+					'Whether to read the selected pages by optical character recognition, for scans that have no text layer. English only. Needs an API key and counts as 5 calls whether or not a page needs it. A call reads about 12 pages: when the result has a nextPage that is not null, run it again with Pages set to nextPage followed by a dash (for example 13-). Off by default. Available with JSON output and Tables As JSON Rows or CSV.',
+				displayOptions: {
+					show: { operation: ['extractText'], textFormat: ['json'], tablesFormat: ['json', 'csv'] },
+				},
 			},
 			{
 				displayName: 'HTML',
@@ -1246,7 +1265,7 @@ export class Pdfops implements INodeType {
 					'{\n  "from": "Acme Inc",\n  "to": "Customer LLC",\n  "items": [\n    { "description": "Consulting", "quantity": 2, "unit_price": 100 }\n  ]\n}',
 				required: true,
 				description:
-					'Invoice data: from, to, items[] (description, quantity?, unit_price), and optionally invoice_number, date, due, currency, tax_rate, notes. Deterministic: the same input produces a byte-identical PDF. For a Factur-X e-invoice (node version 2), from and to also take country, street, postcode, city, vat_id (and from.tax_id with registration_id), and every item needs a unit.',
+					'Invoice data: from, to, items[] (description, quantity?, unit_price), and optionally invoice_number, date, due, currency, tax_rate, notes. date accepts YYYY-MM-DD, a Unix timestamp, an ISO date and time, or an unambiguous 11/27/2026-style date; with no to name, an email address among to.lines is used as the recipient, otherwise the request is rejected. For ordinary invoices, work descriptions wrap up to 200 characters and notes up to 1,000. Longer fields return an error identifying the input. Deterministic: the same input produces a byte-identical PDF. For a Factur-X e-invoice (node version 2), from and to also take country, street, postcode, city, vat_id (and from.tax_id with registration_id), and every item needs a unit.',
 				displayOptions: {
 					show: {
 						operation: ['invoice'],
@@ -1963,6 +1982,14 @@ export class Pdfops implements INodeType {
 						for (const [k, v] of Object.entries(collection('findOptions'))) add(k, v);
 					} else if (operation === 'extractText') {
 						add('pages', this.getNodeParameter('pages', i));
+						// Only the JSON output carries OCR results; the API refuses ocr with plain text or a workbook.
+						if (
+							this.getNodeParameter('textFormat', i) === 'json' &&
+							this.getNodeParameter('tablesFormat', i) !== 'xlsx' &&
+							this.getNodeParameter('ocr', i, false) === true
+						) {
+							formData.append('ocr', 'true');
+						}
 					} else if (operation === 'detectFields') {
 						add('pages', this.getNodeParameter('pages', i));
 						for (const [k, v] of Object.entries(collection('detectOptions'))) add(k, v);
@@ -2135,6 +2162,11 @@ export class Pdfops implements INodeType {
 					if (operation === 'addFields') {
 						const warning = full.headers?.['x-pdfops-warning'];
 						if (typeof warning === 'string' && warning) json.warning = warning;
+					}
+					if (operation === 'invoice') {
+						// How the API read a loosely formatted date or filled in a recipient: plain ASCII text written by the API.
+						const warning = full.headers?.['x-pdfops-warning'];
+						if (typeof warning === 'string' && warning) json.warning = warning.replace(/[^\x20-\x7e]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 600);
 					}
 					if (operation === 'htmlToPdf') {
 						for (const [header, key] of [

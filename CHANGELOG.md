@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.7.0
+
+- **Read scanned PDFs with OCR.** Text > Extract (with Result Format JSON and Tables As JSON Rows or CSV) and Text > Find (in Options) have a new switch, Read Scanned Pages (OCR), off by default. It sends the API's `ocr=true`, which recognises every selected page (including pages that already have text) and is meant for scans. English only. It needs a PDFops API key (without a credential the call still succeeds and returns the usual result plus a `hint`), each call counts as 5 requests whether or not a page needs it, and one call reads about 12 pages: when `nextPage` in the result is not null, run again with Pages set to `<nextPage>-`. The result adds `pagesOcr`, `pagesUnreadable`, `pagesLowConfidence`, `nextPage` and `hint`; recognised pages carry a confidence. With Plain Text or Excel output the switch is not shown and nothing is sent. Existing workflows are unchanged.
+- **Invoice** returns the API's note on how it read a loosely formatted date or filled in a recipient as `warning` on the item (plain text, at most 600 characters), and its field description now states the 200-character description and 1,000-character notes limits.
+- The credential's key and documentation links carry tracking parameters (`utm_source=app`), so keys created from the node can be attributed. No data from your workflows is added.
+- Dev-only dependency update (release-it 21.2.0). Nothing in the published `dist` changes because of it.
+- Internal: the TypeScript build-state file `dist/tsconfig.tsbuildinfo` is no longer packed, so the package bytes do not depend on the build machine.
+
+
 ## 0.6.0
 
 - **Two new operations under Form**: Detect Fields (JSON only) and Make Fillable (Detect Fields),

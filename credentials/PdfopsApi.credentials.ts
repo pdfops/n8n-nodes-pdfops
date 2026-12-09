@@ -13,7 +13,8 @@ export class PdfopsApi implements ICredentialType {
 
 	icon: Icon = { light: 'file:pdfops.svg', dark: 'file:pdfops.dark.svg' };
 
-	documentationUrl = 'https://pdfops.dev/docs/signup';
+	documentationUrl =
+		'https://pdfops.dev/docs/signup?utm_source=app&utm_medium=n8n&utm_campaign=credential-docs';
 
 	properties: INodeProperties[] = [
 		{
@@ -25,7 +26,7 @@ export class PdfopsApi implements ICredentialType {
 			},
 			default: '',
 			description:
-				'Free key (250 requests/month, no card) from https://pdfops.dev/pricing. Without a credential the node still works anonymously at 100 requests/IP/month.',
+				'Free key (250 requests/month, no card) from https://pdfops.dev/pricing?utm_source=app&utm_medium=n8n&utm_campaign=credential. Without a credential the node still works anonymously at 100 requests/IP/month.',
 		},
 	];
 

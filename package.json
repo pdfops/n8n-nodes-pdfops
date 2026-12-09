@@ -1,6 +1,6 @@
 {
 	"name": "n8n-nodes-pdfops",
-	"version": "0.6.0",
+	"version": "0.7.0",
 	"description": "n8n community node for the PDFops API: fill, merge, split, rotate, watermark and number PDFs, protect or unlock them, add form fields, detect fields on flat PDFs and make them fillable, stamp text, images and barcodes, extract and find text, attach files, convert HTML, text and images to PDF, edit metadata, inspect fields and generate invoices including Factur-X. Keyless free tier.",
 	"license": "MIT",
 	"homepage": "https://pdfops.dev",
@@ -32,7 +32,8 @@
 		"prepublishOnly": "n8n-node prerelease"
 	},
 	"files": [
-		"dist"
+		"dist",
+		"!dist/tsconfig.tsbuildinfo"
 	],
 	"publishConfig": {
 		"access": "public"
@@ -51,7 +52,7 @@
 		"@n8n/node-cli": "^0.56.1",
 		"eslint": "9.32.0",
 		"prettier": "3.6.2",
-		"release-it": "^19.0.4",
+		"release-it": "^21.2.0",
 		"typescript": "5.9.2"
 	},
 	"peerDependencies": {
