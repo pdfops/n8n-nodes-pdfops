@@ -21,7 +21,7 @@ import { decodeApiBody, decodeApiError } from './decodeApiError';
 const BASE_URL = 'https://pdfops.dev';
 
 /** Sent as X-Pdfops-Client-Version — keep in step with n8n/package.json (asserted in tests). */
-const NODE_PACKAGE_VERSION = '0.7.0';
+const NODE_PACKAGE_VERSION = '0.8.0';
 
 /** A response header counts as true when its first comma-separated token is "true". */
 function headerTrue(value: unknown): boolean {
@@ -62,6 +62,7 @@ const DOC_OPS: Record<string, { path: string; output: 'pdf' | 'json' | 'parts' |
 	edit: { path: 'edit', output: 'pdf', defaultFile: 'edited.pdf' },
 	extractText: { path: 'extract-text', output: 'extract', defaultFile: 'tables.xlsx' },
 	findText: { path: 'find-text', output: 'json', defaultFile: '' },
+	parseInvoice: { path: 'parse-invoice', output: 'json', defaultFile: '' },
 	detectFields: { path: 'detect-fields', output: 'json', defaultFile: '' },
 };
 
@@ -307,6 +308,13 @@ const OPERATION_PROPERTIES: INodeProperties[] = [
 				description:
 					'Generate a complete invoice PDF from structured JSON — no template needed',
 			},
+			{
+				name: 'Parse',
+				value: 'parseInvoice',
+				action: 'Parse an invoice PDF into JSON',
+				description:
+					'Read the text layer of an invoice PDF into JSON (vendor, customer, number, dates, currency, line items, totals) with checks that each value appears in the document text and that the amounts add up. Needs a PDFops API key. Scanned pages are not read.',
+			},
 		],
 		default: 'invoice',
 	},
@@ -429,7 +437,7 @@ export class Pdfops implements INodeType {
 		defaultVersion: 2,
 		subtitle: '={{ ($parameter["resource"] ? $parameter["resource"] + ": " : "") + $parameter["operation"] }}',
 		description:
-			'Fill, merge, split, rotate, watermark, number, protect, unlock, edit, read and search PDFs, add form fields and attachments, convert HTML, text and images to PDF, and generate invoices. Works without an API key (100 calls/month).',
+			'Fill, merge, split, rotate, watermark, number, protect, unlock, edit, read and search PDFs, add form fields and attachments, convert HTML, text and images to PDF, generate invoices and parse invoice PDFs into JSON. Works without an API key (100 calls/month); Parse Invoice needs one.',
 		defaults: {
 			name: 'PDFops',
 		},
@@ -453,7 +461,7 @@ export class Pdfops implements INodeType {
 				hint: 'The name of the input item’s binary field containing the PDF',
 				displayOptions: {
 					show: {
-						operation: ['fill', 'inspect', 'merge', 'extractPages', 'deletePages', 'rotate', 'split', 'watermark', 'pageNumbers', 'unlock', 'protect', 'metadata', 'setMetadata', 'addFields', 'attach', 'edit', 'extractText', 'findText', 'detectFields', 'makeFillable'],
+						operation: ['fill', 'inspect', 'merge', 'extractPages', 'deletePages', 'rotate', 'split', 'watermark', 'pageNumbers', 'unlock', 'protect', 'metadata', 'setMetadata', 'addFields', 'attach', 'edit', 'extractText', 'findText', 'detectFields', 'makeFillable', 'parseInvoice'],
 					},
 				},
 			},
@@ -511,6 +519,7 @@ export class Pdfops implements INodeType {
 							'findText',
 							'detectFields',
 							'makeFillable',
+							'parseInvoice',
 						],
 					},
 				},
@@ -545,6 +554,25 @@ export class Pdfops implements INodeType {
 				placeholder: 'e.g. 1-3,5 (empty = all pages)',
 				description: '1-based page spec such as "1-3,5". Leave empty to apply to every page.',
 				displayOptions: { show: { operation: ['rotate', 'watermark', 'pageNumbers', 'extractText', 'findText'] } },
+			},
+			{
+				displayName: 'Options',
+				name: 'parseOptions',
+				type: 'collection',
+				placeholder: 'Add Option',
+				default: {},
+				displayOptions: { show: { operation: ['parseInvoice'] } },
+				options: [
+					{
+						displayName: 'Pages',
+						name: 'pages',
+						type: 'string',
+						default: '',
+						placeholder: 'e.g. 1-3',
+						description:
+							'1-based page spec such as "1-3". Leave unset to read every page, which must be 10 or fewer: a longer document needs a Pages value that selects at most 10 pages per run. Each page read counts 2 requests.',
+					},
+				],
 			},
 			{
 				displayName: 'Pages',
@@ -585,6 +613,7 @@ export class Pdfops implements INodeType {
 			{
 				displayName: 'Degrees',
 				name: 'degrees',
+				required: true,
 				type: 'options',
 				options: [
 					{ name: '90 (Clockwise)', value: 90 },
@@ -600,6 +629,7 @@ export class Pdfops implements INodeType {
 			{
 				displayName: 'Split By',
 				name: 'splitMode',
+				required: true,
 				type: 'options',
 				options: [
 					{
@@ -1008,6 +1038,7 @@ export class Pdfops implements INodeType {
 			{
 				displayName: 'Result Format',
 				name: 'textFormat',
+				required: true,
 				type: 'options',
 				options: [
 					{
@@ -1028,6 +1059,7 @@ export class Pdfops implements INodeType {
 			{
 				displayName: 'Tables As',
 				name: 'tablesFormat',
+				required: true,
 				type: 'options',
 				options: [
 					{
@@ -1053,6 +1085,7 @@ export class Pdfops implements INodeType {
 			{
 				displayName: 'Read Scanned Pages (OCR)',
 				name: 'ocr',
+				required: true,
 				type: 'boolean',
 				default: false,
 				description:
@@ -1275,6 +1308,7 @@ export class Pdfops implements INodeType {
 			{
 				displayName: 'Factur-X E-Invoice',
 				name: 'eInvoice',
+				required: true,
 				type: 'boolean',
 				default: false,
 				description:
@@ -1330,6 +1364,7 @@ export class Pdfops implements INodeType {
 			{
 				displayName: 'Flatten',
 				name: 'flatten',
+				required: true,
 				type: 'boolean',
 				default: false,
 				description:
@@ -1581,6 +1616,14 @@ export class Pdfops implements INodeType {
 			throw new NodeOperationError(
 				this.getNode(),
 				'The Get Usage operation requires a PDFops API credential (free key at https://pdfops.dev/pricing)',
+			);
+		}
+
+		// Keyed-only endpoint: stop before any upload instead of paying a round trip for its 401 api_key_required.
+		if (operation === 'parseInvoice' && !hasCredential) {
+			throw new NodeOperationError(
+				this.getNode(),
+				'Parse Invoice requires a PDFops API credential (free key at https://pdfops.dev/pricing)',
 			);
 		}
 
@@ -1990,6 +2033,8 @@ export class Pdfops implements INodeType {
 						) {
 							formData.append('ocr', 'true');
 						}
+					} else if (operation === 'parseInvoice') {
+						add('pages', collection('parseOptions').pages);
 					} else if (operation === 'detectFields') {
 						add('pages', this.getNodeParameter('pages', i));
 						for (const [k, v] of Object.entries(collection('detectOptions'))) add(k, v);
@@ -2196,7 +2241,14 @@ export class Pdfops implements INodeType {
 				// as a Buffer and NodeApiError can only report "Request failed with
 				// status code 400". The API already names the offending field, so decode
 				// it — a mistyped AcroForm field name is the dominant user error here.
-				const apiError = decodeApiError(error);
+				const e404 = error as { httpCode?: unknown; response?: { status?: unknown }; cause?: { response?: { status?: unknown } } };
+				const notFound =
+					operation === 'parseInvoice' &&
+					[e404.httpCode, e404.response?.status, e404.cause?.response?.status].some((c) => String(c) === '404');
+				// The route exists only while the API's AI parse flag is on; a 404 means it is off.
+				const apiError = notFound
+					? { message: 'Invoice parsing is not available on this server right now', details: 'The API answered 404 for /api/parse-invoice. Try again later.' }
+					: decodeApiError(error);
 				if (this.continueOnFail()) {
 					returnData.push({
 						json: {

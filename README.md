@@ -25,7 +25,7 @@ Operations are grouped by resource: **Form** (Add Fields, Detect Fields, Fill, I
 (Delete Pages, Extract Pages, Merge, Rotate Pages, Split PDF), **Stamp** (Add Page Numbers, Add
 Watermark, Edit), **Text** (Extract, Find), **Attachment** (Attach), **Convert** (HTML to PDF,
 Images to PDF, Text to PDF), **Security** (Protect, Unlock), **Metadata** (Get, Set), **Invoice**
-(Generate) and **Account** (Get Usage). Workflows built on 0.2.x keep their original five
+(Generate, Parse) and **Account** (Get Usage). Workflows built on 0.2.x keep their original five
 operations.
 
 Every PDF operation reads the input PDF from a binary field (default `data`).
@@ -39,6 +39,7 @@ instead of a binary input.
 | **Form → Fill** | Fills AcroForm fields and outputs the filled PDF. Field names are matched forgivingly; when a key was not an exact match, the item JSON carries `field_map` (`{ "what you sent": "field it resolved to" }`). | Fields (JSON object), Flatten, Input PDF Password |
 | **Document → Merge** | Merges the PDFs from **all incoming items** (in item order) into one PDF. The Input PDF Password applies to every input. | Input Binary Field, Input PDF Password |
 | **Invoice → Generate** | Turns structured JSON (from, to, items, tax, currency…) into a US-Letter invoice PDF, no template needed. With **Factur-X E-Invoice** on it produces a PDF/A-3 with the invoice data embedded as `factur-x.xml` (EN 16931 profile). That mode needs invoice_number, date, currency, due or payment_terms, `from`/`to` country, the seller's vat_id, and a unit code on every item; put street, postcode, city and vat_id in the party objects of the Invoice JSON. Tested with the Mustang validator; not a statement of legal compliance, and XRechnung and Peppol output are not produced. | Invoice (JSON), Factur-X E-Invoice, E-Invoice Options (IBAN, Payment Terms, Tax Category, Tax Exemption Reason) |
+| **Invoice → Parse** | Reads the text layer of an invoice PDF and returns JSON: vendor, customer, invoice number, dates, currency, line items and totals; a field the document does not state is `null`. The item also carries a `checks` block: `in_text` says a value appears in the document text, and `arithmetic` (`lines_consistent`, `subtotal_consistent`, `total_consistent`) says whether the amounts add up. Neither proves a value is right; use them to decide which invoices a person should look at (an invoice whose prices include tax reports `subtotal_consistent: false`). **Needs a PDFops API credential** (the node stops before sending anything without one). Counts 2 requests per page read, at most 10 pages per call (use Options > Pages for a longer document), at most 50 calls per key per day. A scanned page returns the API's `no_text_layer` error before anything is charged: read it with Text → Extract and Read Scanned Pages (OCR) first. The text of the pages is passed to a third-party AI model provider. | Options > Pages, e.g. `1-3`; Input PDF Password |
 | **Document → Extract Pages** | Keeps only the listed pages, in the order given (also reorders or duplicates pages). | Pages, e.g. `1-3,5,8-` |
 | **Document → Delete Pages** | Removes the listed pages; the rest stay in order. Deleting every page is an error. | Pages to Delete, e.g. `2,4-6,9-` |
 | **Document → Rotate Pages** | Rotates all or selected pages. | Degrees (90, 180, 270, -90), Pages (empty = all) |
