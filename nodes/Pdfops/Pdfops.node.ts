@@ -21,7 +21,7 @@ import { decodeApiBody, decodeApiError } from './decodeApiError';
 const BASE_URL = 'https://pdfops.dev';
 
 /** Sent as X-Pdfops-Client-Version — keep in step with n8n/package.json (asserted in tests). */
-const NODE_PACKAGE_VERSION = '0.8.0';
+const NODE_PACKAGE_VERSION = '0.8.1';
 
 /** A response header counts as true when its first comma-separated token is "true". */
 function headerTrue(value: unknown): boolean {

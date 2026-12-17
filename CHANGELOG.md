@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.1
+
+### Fixed
+
+- Corrected the PDFops node metadata to match the default node version (2.0). Existing workflows using version 1 or 2 continue to work without changes.
+
 ## 0.8.0
 
 - **New operation Invoice > Parse** (value `parseInvoice`): reads the text layer of an invoice PDF and returns the API's JSON on the item: vendor, customer, invoice number, dates, currency, line items and totals, plus a `checks` block (`in_text` says a value appears in the document text; `arithmetic` says whether the amounts add up). Neither proves a value is right. Options > Pages (default all pages, which must be 10 or fewer) and Input PDF Password. It needs a PDFops API credential: without one the node stops with an error before sending anything. Counts 2 requests per page read, at most 10 pages per call, at most 50 calls per key per day. A scanned page returns the API's `no_text_layer` error, uncharged. The text of the pages is passed to a third-party AI model provider. Existing operations, values and parameter names are unchanged; Invoice now has two operations. Lint housekeeping (no behaviour change): `required: true` on the always-set choice, switch and output-field-name parameters (Degrees, Split Mode, Text Format, Tables As, Read Scanned Pages, Factur-X E-Invoice, Flatten, Output Binary Field), which clears 9 of the 16 notes n8n's current community-nodes lint prints.
