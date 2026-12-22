@@ -4,20 +4,40 @@ n8n community node for the [PDFops](https://pdfops.dev) API: fill PDF forms,
 merge, split, rotate, watermark, number, protect and unlock PDFs, add form
 fields, stamp text, images and barcodes, extract and find text, attach files,
 convert HTML, text and images to PDF, read and set metadata, and generate
-invoice PDFs (including Factur-X e-invoices). The processing runs on the hosted
-API, so there is no native dependency to install.
+invoice PDFs (including Factur-X e-invoices). Parse supplier invoices into JSON
+and check the totals before posting. The hosted API handles the PDFs, so there is
+no native dependency to install.
 
-**Works without an API key** (100 requests per IP per month). A free API key
-(250 requests/month, no card) raises the quota and unlocks usage introspection:
-get one in 60 seconds at [pdfops.dev/docs/signup#n8n](https://pdfops.dev/docs/signup#n8n).
+Try operations such as Merge and Fill without a key (100 requests per IP per month).
+**Invoice → Parse, OCR and Account → Get Usage need a key.**
+[Get a free PDFops key](https://pdfops.dev/docs/signup#n8n) for 250 quota units per month. No card required.
 
 The node is also usable as a tool by n8n's AI Agent; every operation and
 parameter carries a description written for that.
 
 ## Installation
 
-This community node is **verified by n8n**. On a self-hosted instance install it
-from **Settings → Community Nodes → Install** → `n8n-nodes-pdfops`.
+**n8n Cloud** · Search for **PDFops** in the canvas node picker. If it is missing,
+ask an instance owner or admin to enable and [install verified community nodes](https://docs.n8n.io/integrations/community-nodes/installation-and-management/install-verified-community-nodes/).
+
+**Self-hosted n8n** · Install `n8n-nodes-pdfops` under **Settings → Community Nodes → Install**.
+
+## Which invoice is £11 out?
+
+In a new n8n workflow choose **Import from URL**. Copy the link to
+[the workflow JSON](https://raw.githubusercontent.com/pdfops/n8n-nodes-pdfops/main/examples/invoice-review.json)
+and paste it into the dialog. Select a **PDFops API** credential in **Parse invoice**
+and click **Execute workflow**. Use package 0.8.0 or newer. The two fictional invoices
+use four quota units in total. No mailbox, local files or accounting connection required.
+
+| Open the original | Check the result |
+| --- | --- |
+| [INV-2024-007](https://pdfops.dev/examples/parse-invoice-to-json-sample.pdf) | **Totals match** · €291.00 + €55.29 = €346.29 |
+| [NB-2026-118](https://pdfops.dev/examples/parse-invoice-to-json-sample-mismatch.pdf) | **Review totals** · £204.00 + £40.80 = £244.80. The printed total is £255.80. |
+
+Only an explicit `true` in `checks.arithmetic.total_consistent` reaches **Totals match**.
+Missing amounts go to review. The workflow stops there. Check the supplier, invoice number
+and date separately before posting. [See the full JSON and checks](https://pdfops.dev/guides/parse-invoice-to-json#checks).
 
 ## Operations
 
@@ -79,8 +99,8 @@ Turn on Read Scanned Pages (OCR) in Text → Extract or Text → Find to read pa
 ## Credentials
 
 Create a **PDFops API** credential with your API key (sent as `X-API-Key`).
-It is optional for every operation except **Account → Get Usage**; without it, requests
-count against the anonymous per-IP quota (100/month).
+Select it for **Invoice → Parse**, **Read Scanned Pages (OCR)** and **Account → Get Usage**.
+For keyless operations, requests without a credential share the per-IP quota (100/month).
 
 ## Example: invoice on every Stripe payment
 
