@@ -1,0 +1,105 @@
+{
+  "name": "PDFops | Separate shipment lines from invoice items",
+  "nodes": [
+    {
+      "parameters": {
+        "width": 700,
+        "height": 260,
+        "color": 5,
+        "content": "## Can you ship 2.5 hours of fitting?\n1. Click **Execute workflow**. No credentials or API calls.\n2. Open **Prepare both requests** in JSON view. Compare the two items. The invoice includes labor. The packing slip lists only three kits.\n3. In **Mixed order**, change the hours to 4 and the billing note to Prepaid. Run again. Only the invoice should change."
+      },
+      "id": "test",
+      "name": "Try a change",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -350
+      ]
+    },
+    {
+      "parameters": {
+        "width": 700,
+        "height": 240,
+        "color": 4,
+        "content": "## From requests to PDFs\nThis example stops at JSON. Check the line items and notes before rendering.\n\n[Compare the three PDFs and try the webhook](https://github.com/pdfops/n8n-nodes-pdfops/tree/main/examples/order-documents) · [Watch the packing slip fix at 2:06](https://youtu.be/UGWoDUL7fLs?t=126)\n\nFor a partial shipment use the quantities in that shipment. This example assumes all goods ship together."
+      },
+      "id": "more",
+      "name": "Open the PDFs",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        215
+      ]
+    },
+    {
+      "parameters": {},
+      "id": "start",
+      "name": "Run example",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        20,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"orderId\": \"ORD-10482\",\n  \"customer\": {\n    \"name\": \"Priya Raman\",\n    \"email\": \"priya@example.com\",\n    \"address\": \"12 Harbour Lane, Leeds\"\n  },\n  \"currency\": \"EUR\",\n  \"taxRate\": 19,\n  \"billingNote\": \"Net 30.\",\n  \"shippingNote\": \"Pack the three seal kits together.\",\n  \"items\": [\n    {\n      \"description\": \"Hydraulic seal kit (M12)\",\n      \"quantity\": 3,\n      \"unitPrice\": 22,\n      \"unit\": \"kit\",\n      \"ship\": true\n    },\n    {\n      \"description\": \"On-site fitting, per hour\",\n      \"quantity\": 2.5,\n      \"unitPrice\": 65,\n      \"unit\": \"hour\",\n      \"ship\": false\n    }\n  ]\n}",
+        "options": {}
+      },
+      "id": "order",
+      "name": "Mixed order",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        270,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// A shipment can cover only part of an order. The sample assumes a single shipment.\nconst result = [];\nfor (const [index, { json: order }] of $input.all().entries()) {\n  const goods = [];\n  const billing = [];\n  const units = new Set();\n  for (const line of order.items) {\n    const { description, quantity, unitPrice, ship, unit } = line;\n    if (typeof ship !== 'boolean') throw Error('Confirm shipping eligibility on every line.');\n    if (!Number.isFinite(quantity) || quantity <= 0) throw Error('Check the quantity.');\n    billing.push({ description, quantity, unitPrice });\n    if (!ship) continue;\n    if (typeof unit !== 'string' || !unit.trim()) throw Error('Missing shipping unit.');\n    units.add(unit.trim());\n    goods.push({ description, quantity });\n  }\n  if (!goods.length) throw Error('No shipment. Review this order before creating a slip.');\n  if (units.size > 1) throw Error('Review mixed shipping units before printing.');\n  if (!order.shippingNote?.trim()) throw Error('Supply a separate packing instruction.');\n  const { orderId, customer: { name, email, address } } = order;\n  const shared = { orderId, customer: { name, email, address }, delivery: 'download' };\n  const invoice = { ...shared, layout: 'invoice', currency: order.currency,\n    taxRate: order.taxRate, notes: order.billingNote, items: billing };\n  const slip = { ...shared, layout: 'packing-slip', notes: order.shippingNote, items: goods };\n  for (const json of [invoice, slip]) result.push({ json, pairedItem: { item: index } });\n}\nreturn result;\n"
+      },
+      "id": "split",
+      "name": "Prepare both requests",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        520,
+        0
+      ]
+    }
+  ],
+  "connections": {
+    "Run example": {
+      "main": [
+        [
+          {
+            "node": "Mixed order",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Mixed order": {
+      "main": [
+        [
+          {
+            "node": "Prepare both requests",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}

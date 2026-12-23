@@ -10,9 +10,26 @@ Open the three PDFs below without an account. The first two requests differ only
 | [packing-slip.json](packing-slip.json) | [Packing slip PDF](packing-slip.pdf) | Two lines, quantities 3 and 2.5, two checkboxes. No unit prices, tax or invoice total. The notes still appear underneath. |
 | [warehouse.json](warehouse.json) | [Corrected slip PDF](warehouse.pdf) | One line, 3 units, and “Pack the three seal kits together.” |
 
-[Watch the three-minute walkthrough with captions](https://pdfops.dev/guides/n8n-html-to-pdf-webhook#tutorial) or [inspect the workflow at full size](workflow.png).
+[Watch the three-minute walkthrough with captions](https://www.youtube.com/watch?v=UGWoDUL7fLs) · [Skip to the fix at 2:06](https://youtu.be/UGWoDUL7fLs?t=126) · [Watch on PDFops](https://pdfops.dev/guides/n8n-html-to-pdf-webhook#tutorial)
 
-### Split the order before you render
+## Run the order without credentials
+
+Already have n8n? This short exercise uses built-in nodes. It prepares two JSON requests without calling a service, sending mail or using PDFops quota.
+
+1. In a new n8n workflow, choose **Import from URL** and paste this link. Click **Execute workflow**.
+
+   ```text
+   https://raw.githubusercontent.com/pdfops/n8n-nodes-pdfops/main/examples/order-documents/prepare-order.json
+   ```
+
+2. Open **Prepare both requests** in JSON view. The first item bills for kits and fitting. The second requests a packing slip for three kits, with no rates or payment terms.
+3. In **Mixed order**, change the fitting quantity from `2.5` to `4` and the billing note to `Prepaid.` Run again. The invoice request should change. The packing request should stay identical.
+
+Try removing a `ship` flag. The workflow stops for review. It also stops for a service-only order or mixed shipping units, since adding kits to metres would give a meaningless total. This example assumes one complete shipment and a shared customer address. Put units such as metres in the description so they print on the slip. For partial shipments use the actual shipment quantities, destination and a distinct shipment reference to avoid duplicate filenames.
+
+The [PDF exercise below](#try-it-on-a-test-webhook) uses a [separate workflow](workflow.png) and three fixed inputs so you can reproduce the original mistake as well as the fix.
+
+## Split the order before you render
 
 A packing slip layout hides prices. It cannot tell which rows represent labor or whether a billing note is safe to share. **Keep the original order for invoicing.** For the warehouse request, use your catalog’s shipping flag to select physical goods and supply a separate shipping note. The corrected sample keeps the same order ID and omits the fitting line.
 

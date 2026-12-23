@@ -46,8 +46,8 @@ The [packing slip](examples/order-documents/packing-slip.pdf) hides every price.
 It also adds 2.5 hours of labor to 3 kits and asks the warehouse to pack 5.5 units.
 The [corrected slip](examples/order-documents/warehouse.pdf) lists three kits and a shipping instruction.
 
-[Try both sample orders on a test webhook](examples/order-documents/README.md).
-Compare the originals, then run the corrected order with only the goods that ship.
+[Run the mixed order in n8n](https://github.com/pdfops/n8n-nodes-pdfops/blob/main/examples/order-documents/README.md#run-the-order-without-credentials) using only built-in nodes. Change the hours and see which document changes.
+[Watch the three-minute walkthrough](https://www.youtube.com/watch?v=UGWoDUL7fLs) to see the PDFs and how to recover if email fails after storage.
 
 ## Operations
 
