@@ -1,0 +1,138 @@
+{
+  "name": "Monthly client PDFs from ad spend and CRM leads",
+  "nodes": [
+    {
+      "id": "intro",
+      "name": "Check before rendering",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        -310
+      ],
+      "parameters": {
+        "width": 915,
+        "height": 255,
+        "color": 5,
+        "content": "## Two clients called Harbor Studio\nThe CRM rows are in reverse order. **C0120** should show 20 leads at $42.10 each. **C0145** should show zero leads and N/A.\n\nSelect a PDFops API credential in **Render two drafts**. Executing the full workflow sends the fictional HTML to PDFops and uses 10 quota units. Open both files in Binary. No email or storage step."
+      }
+    },
+    {
+      "id": "exercise",
+      "name": "Try a missing item",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        0,
+        216
+      ],
+      "parameters": {
+        "width": 915,
+        "height": 215,
+        "color": 4,
+        "content": "## Missing or zero?\nIn **Monthly inputs**, remove the CRM object for C0145. Execute again. The batch stops before either report is produced. Restore the row with 0 leads.\n\n[Worked example and PDFs](https://github.com/pdfops/n8n-nodes-pdfops/tree/main/examples/client-reports)"
+      }
+    },
+    {
+      "id": "start",
+      "name": "Run example",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        15,
+        0
+      ],
+      "parameters": {}
+    },
+    {
+      "id": "records",
+      "name": "Monthly inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        255,
+        0
+      ],
+      "parameters": {
+        "mode": "raw",
+        "jsonOutput": "{\n  \"month\": \"2026-11\",\n  \"revision\": 1,\n  \"roster\": [\n    {\n      \"id\": \"C0120\",\n      \"name\": \"Harbor Studio\"\n    },\n    {\n      \"id\": \"C0145\",\n      \"name\": \"Harbor Studio\"\n    }\n  ],\n  \"ads\": [\n    {\n      \"id\": \"C0120\",\n      \"month\": \"2026-11\",\n      \"spendCents\": 84200\n    },\n    {\n      \"id\": \"C0145\",\n      \"month\": \"2026-11\",\n      \"spendCents\": 12300\n    }\n  ],\n  \"crm\": [\n    {\n      \"id\": \"C0145\",\n      \"month\": \"2026-11\",\n      \"leads\": 0\n    },\n    {\n      \"id\": \"C0120\",\n      \"month\": \"2026-11\",\n      \"leads\": 20\n    }\n  ]\n}",
+        "options": {}
+      }
+    },
+    {
+      "id": "check",
+      "name": "Check batch and build HTML",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        495,
+        0
+      ],
+      "parameters": {
+        "jsCode": "// Run once for all items. The roster defines who should have a report.\nconst batches = $input.all();\nif (batches.length !== 1) throw Error('Supply one complete batch.');\nconst { month, revision, roster, ads, crm } = batches[0].json;\nif (typeof month !== 'string' || !/^\\d{4}-(0[1-9]|1[0-2])$/.test(month)\n    || !Number.isSafeInteger(revision) || revision < 1) throw Error('Check month and revision.');\nif (!Array.isArray(roster) || !roster.length) throw Error('Supply the client roster.');\nconst names = new Map();\nfor (const row of roster) {\n  if (typeof row?.id !== 'string' || !/^C[0-9]{4}$/.test(row.id) || names.has(row.id)\n      || typeof row.name !== 'string' || !row.name.trim() || row.name.length > 64) {\n    throw Error('Check roster IDs and display names.');\n  }\n  names.set(row.id, row.name.trim());\n}\nfunction byClient(rows, metric) {\n  if (!Array.isArray(rows)) throw Error('Missing source for ' + metric);\n  const values = new Map();\n  for (const row of rows) {\n    if (!names.has(row?.id)) throw Error('Unknown client for ' + metric);\n    if (row.month !== month) throw Error('Wrong month for ' + row.id + ' in ' + metric);\n    if (values.has(row.id)) throw Error('Duplicate ' + metric + ' for ' + row.id);\n    const value = row[metric];\n    if (!Number.isSafeInteger(value) || value < 0 || value > 999999999) {\n      throw Error('Check ' + metric + ' for ' + row.id);\n    }\n    values.set(row.id, value);\n  }\n  for (const id of names.keys()) {\n    if (!values.has(id)) throw Error('Missing ' + metric + ' for ' + id);\n  }\n  return values;\n}\nconst spend = byClient(ads, 'spendCents');\nconst leads = byClient(crm, 'leads');\nconst esc = text => text.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;');\nconst usd = cents => '$' + (cents / 100).toFixed(2);\nreturn Array.from(names, ([id,name]) => {\n  const total = spend.get(id), n = leads.get(id);\n  const cpl = n === 0 ? 'N/A' : usd(Math.floor((total + Math.floor(n / 2)) / n));\n  const fileName = id + '-' + month + '-r' + revision + '.pdf';\n  const note = n === 0 ? 'The CRM recorded zero leads. Cost per lead is undefined.' :\n    'Cost per lead uses ad spend divided by leads recorded in the CRM.';\n  const html = `<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\n  <title>${id} / ${month} / Marketing report</title>\n  <style>\n    *{box-sizing:border-box}body{font:17px/1.52 Arial,sans-serif;color:#102e40;margin:0}\n    main{padding:32px 26px}header,footer{display:flex;justify-content:space-between;align-items:center}\n    header{border-top:9px solid #00755f;padding:19px 0 34px;font-weight:bold}\n    .label,footer{font-size:13px;font-weight:bold;letter-spacing:.2px;text-transform:uppercase}\n    .tag{background:#fff0bd;padding:5px 11px;border-radius:6px}\n    h1{margin:0;font-size:43px;line-height:1.16;letter-spacing:-1.7px;overflow-wrap:anywhere}\n    .id{color:#00755f;font-weight:bold;margin:8px 0 38px}\n    .hero{background:#10384a;color:white;padding:28px 32px;border-radius:16px}\n    .hero strong{display:block;font-size:70px;letter-spacing:-2px;line-height:1.3}\n    .hero div{color:#a6f2dc}\n    .row{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #aec3c7;padding:18px 0}\n    .row b{font-size:24px}p{margin:23px 0 36px}\n    footer{border-top:2px solid #113047;padding:13px 0;letter-spacing:normal;text-transform:none}\n  </style></head><body><main>\n  <header><span class=\"label\">Monthly marketing report</span><span class=\"tag label\">For review</span></header>\n  <h1>${esc(name)}</h1><div class=\"id\">Account ${id} &nbsp; / &nbsp; ${month} &nbsp; / &nbsp; Revision ${revision}</div>\n  <div class=\"hero\"><div class=\"label\">CRM leads</div><strong>${n}</strong></div>\n  <div class=\"row\">Ad spend (USD)<b>${usd(total)}</b></div>\n  <div class=\"row\">Cost per lead (USD)<b>${cpl}</b></div>\n  <p>${note}</p><footer><span>Ads + CRM</span><span>${fileName}</span></footer>\n  </main></body></html>`;\n  return { json: { id, month, revision, leads: n, costPerLead: cpl, fileName, html } };\n});\n"
+      }
+    },
+    {
+      "id": "render",
+      "name": "Render two drafts",
+      "type": "n8n-nodes-pdfops.pdfops",
+      "typeVersion": 2,
+      "position": [
+        750,
+        0
+      ],
+      "parameters": {
+        "resource": "convert",
+        "operation": "htmlToPdf",
+        "html": "={{ $json.html }}",
+        "htmlOptions": {
+          "page_size": "letter",
+          "margin": 36,
+          "print_background": true
+        },
+        "outputBinaryPropertyName": "data",
+        "fileName": "={{ $json.fileName }}"
+      }
+    }
+  ],
+  "connections": {
+    "Run example": {
+      "main": [
+        [
+          {
+            "node": "Monthly inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Monthly inputs": {
+      "main": [
+        [
+          {
+            "node": "Check batch and build HTML",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check batch and build HTML": {
+      "main": [
+        [
+          {
+            "node": "Render two drafts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "pinData": {}
+}
