@@ -1,0 +1,20 @@
+{
+  "orderId": "ORD-10482",
+  "customer": {
+    "name": "Priya Raman",
+    "email": "priya@example.com",
+    "address": "12 Harbour Lane, Leeds"
+  },
+  "currency": "EUR",
+  "taxRate": 19,
+  "layout": "packing-slip",
+  "delivery": "download",
+  "notes": "Pack the three seal kits together.",
+  "items": [
+    {
+      "description": "Hydraulic seal kit (M12)",
+      "quantity": 3,
+      "unitPrice": 22
+    }
+  ]
+}

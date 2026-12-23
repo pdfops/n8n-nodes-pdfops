@@ -1,21 +1,28 @@
 # Would you send this packing slip to the warehouse?
 
-The invoice is €271.92. The packing slip hides every price. Both still say **Net 30**.
+The order includes three seal kits and two and a half hours of fitting. The invoice is right. The first packing slip says **5.5 units** and still shows **Net 30**. How many kits would you put in the box?
 
-Open the two PDFs below. The same order went through the same n8n webhook twice. Only the `layout` field changed. In both requests, `delivery` is explicitly set to `download` so you can inspect the result before anyone receives it.
+Open the three PDFs below without an account. The first two requests differ only in `layout`. In all three, `delivery` is explicitly set to `download` so you can inspect the result before anyone receives it.
 
 | Send this fictional order | Open the result | Check the document |
 | --- | --- | --- |
 | [invoice.json](invoice.json) | [Invoice PDF](invoice.pdf) | Three seal kits at €22 and 2.5 hours at €65 give €228.50 before tax. With 19% tax rounded to €43.42, the total is €271.92. |
 | [packing-slip.json](packing-slip.json) | [Packing slip PDF](packing-slip.pdf) | Two lines, quantities 3 and 2.5, two checkboxes. No unit prices, tax or invoice total. The notes still appear underneath. |
+| [warehouse.json](warehouse.json) | [Corrected slip PDF](warehouse.pdf) | One line, 3 units, and “Pack the three seal kits together.” |
 
-**Check the notes field.** If your order system puts discounts, payment terms or special rates there, give the warehouse its own notes. For this order, replace `Net 30.` with `Pack the three seal kits together.` in the packing slip request. Open the PDF again and check the line below the table. The example also includes service hours, so count physical goods separately.
+### Split the order before you render
+
+A packing slip layout hides prices. It cannot tell which rows represent labor or whether a billing note is safe to share. **Keep the original order for invoicing.** For the warehouse request, use your catalog’s shipping flag to select physical goods and supply a separate shipping note. The corrected sample keeps the same order ID and omits the fitting line.
+
+Do that filtering in the caller. The template expects an already prepared list of items. If your system has no reliable shipping flag, stop for review. A weight of 2.5 kg could be legitimate. Dropping every fractional quantity would silently lose goods.
 
 ## Try it on a test webhook
 
+Each successful HTML render uses five PDFops quota units. Budget fifteen for the complete test.
+
 1. Install [PDFops for n8n](../../README.md#installation) version 0.5.0 or later. In a new workflow, use **Import from URL** with the [workflow JSON](https://pdfops.dev/guides/n8n-html-to-pdf-webhook.n8n.json). Leave the workflow inactive.
 2. Connect your PDFops credential on both render nodes. Connect Slack on **Alert in Slack**. In **Set Document Options**, change `alertChannel` from `#ops-alerts` to your private test channel. Set a Header Auth credential on **Order Webhook** with the header name `X-Order-Secret` and your own random secret. Keep your PDFops key in its separate credential.
-3. Save both JSON files from the table in a fresh folder to avoid overwriting a previous test. In **Order Webhook**, choose **Listen for test event**. Copy the Test URL. In Bash, run the following from the folder containing the files. Only use your own local or HTTPS test endpoint.
+3. Save all three JSON files from the table in a fresh folder to avoid overwriting a previous test. In **Order Webhook**, choose **Listen for test event**. Copy the Test URL. In Bash, run the following from the folder containing the files. Only use your own local or HTTPS test endpoint.
 
 ```bash
 read -r -p 'Test URL: ' TEST_URL
@@ -34,10 +41,16 @@ render_order invoice
 
 ```bash
 render_order packing-slip
+```
+
+5. Open `my-packing-slip.pdf`. Check both rows and the note. Select **Listen for test event** once more, then run the corrected request.
+
+```bash
+render_order warehouse
 unset ORDER_SECRET
 ```
 
-5. Open `my-packing-slip.pdf` and compare both rows and the note. Each successful render uses five PDFops quota units. The two requests use ten in total.
+6. Open `my-warehouse.pdf`. Look for `Total units: 3.` and the new shipping note. Confirm that the original invoice still shows €271.92.
 
 ## What happens if a step fails?
 
