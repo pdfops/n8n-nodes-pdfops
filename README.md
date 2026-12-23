@@ -39,6 +39,15 @@ Only an explicit `true` in `checks.arithmetic.total_consistent` reaches **Totals
 Missing amounts go to review. The workflow stops there. Check the supplier, invoice number
 and date separately before posting. [See the full JSON and checks](https://pdfops.dev/guides/parse-invoice-to-json#checks).
 
+## One order, two PDFs
+
+The [invoice](examples/order-documents/invoice.pdf) shows €271.92.
+The [packing slip](examples/order-documents/packing-slip.pdf) hides every price.
+Can you spot the payment term that still made it through?
+
+[Try both sample orders on a test webhook](examples/order-documents/README.md).
+Change one field, compare the saved files and check the notes before sharing.
+
 ## Operations
 
 Operations are grouped by resource: **Form** (Add Fields, Detect Fields, Fill, Inspect Fields, Make Fillable), **Document**
