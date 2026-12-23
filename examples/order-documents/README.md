@@ -10,6 +10,8 @@ Open the three PDFs below without an account. The first two requests differ only
 | [packing-slip.json](packing-slip.json) | [Packing slip PDF](packing-slip.pdf) | Two lines, quantities 3 and 2.5, two checkboxes. No unit prices, tax or invoice total. The notes still appear underneath. |
 | [warehouse.json](warehouse.json) | [Corrected slip PDF](warehouse.pdf) | One line, 3 units, and “Pack the three seal kits together.” |
 
+[Watch the three-minute walkthrough with captions](https://pdfops.dev/guides/n8n-html-to-pdf-webhook#tutorial) or [inspect the workflow at full size](workflow.png).
+
 ### Split the order before you render
 
 A packing slip layout hides prices. It cannot tell which rows represent labor or whether a billing note is safe to share. **Keep the original order for invoicing.** For the warehouse request, use your catalog’s shipping flag to select physical goods and supply a separate shipping note. The corrected sample keeps the same order ID and omits the fitting line.
@@ -20,7 +22,7 @@ Do that filtering in the caller. The template expects an already prepared list o
 
 Each successful HTML render uses five PDFops quota units. Budget fifteen for the complete test.
 
-1. Install [PDFops for n8n](../../README.md#installation) version 0.5.0 or later. In a new workflow, use **Import from URL** with the [workflow JSON](https://pdfops.dev/guides/n8n-html-to-pdf-webhook.n8n.json). Leave the workflow inactive.
+1. Install [PDFops for n8n](../../README.md#installation) version 0.5.0 or later. In a new workflow, use **Import from URL** with the [workflow JSON](https://raw.githubusercontent.com/pdfops/n8n-nodes-pdfops/main/examples/order-documents/html-to-pdf-webhook.json). Leave the workflow inactive. We tested the sample orders in self-hosted n8n 2.39.7 with PDFops 0.6.0.
 2. Connect your PDFops credential on both render nodes. Connect Slack on **Alert in Slack**. In **Set Document Options**, change `alertChannel` from `#ops-alerts` to your private test channel. Set a Header Auth credential on **Order Webhook** with the header name `X-Order-Secret` and your own random secret. Keep your PDFops key in its separate credential.
 3. Save all three JSON files from the table in a fresh folder to avoid overwriting a previous test. In **Order Webhook**, choose **Listen for test event**. Copy the Test URL. In Bash, run the following from the folder containing the files. Only use your own local or HTTPS test endpoint.
 
@@ -51,6 +53,8 @@ unset ORDER_SECRET
 ```
 
 6. Open `my-warehouse.pdf`. Look for `Total units: 3.` and the new shipping note. Confirm that the original invoice still shows €271.92.
+
+![The n8n workflow validates the order, chooses a layout and returns a download or sends a stored copy](workflow.png)
 
 ## What happens if a step fails?
 
