@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.8.2
+
+### Fixed
+
+- Searching the nodes panel by task now finds PDFops, for example "merge pdf", "ocr pdf", "extract pdf text" or "invoice to json". The search terms are now part of the node description, and the list covers more phrases. No operations, values or parameter names changed.
+
 ## 0.8.1
 
 ### Fixed

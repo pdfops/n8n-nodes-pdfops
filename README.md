@@ -39,23 +39,6 @@ Only an explicit `true` in `checks.arithmetic.total_consistent` reaches **Totals
 Missing amounts go to review. The workflow stops there. Check the supplier, invoice number
 and date separately before posting. [See the full JSON and checks](https://pdfops.dev/guides/parse-invoice-to-json#checks).
 
-## How do you ship half a seal kit?
-
-The [invoice](examples/order-documents/invoice.pdf) shows €271.92.
-The [packing slip](examples/order-documents/packing-slip.pdf) hides every price.
-It also adds 2.5 hours of labor to 3 kits and asks the warehouse to pack 5.5 units.
-The [corrected slip](examples/order-documents/warehouse.pdf) lists three kits and a shipping instruction.
-
-[Run the mixed order in n8n](https://github.com/pdfops/n8n-nodes-pdfops/blob/main/examples/order-documents/README.md#run-the-order-without-credentials) using only built-in nodes. Change the hours and see which document changes.
-[Watch the three-minute walkthrough](https://www.youtube.com/watch?v=UGWoDUL7fLs) to see the PDFs and how to recover if email fails after storage.
-
-## Did the client get zero leads, or is the row missing?
-
-Two clients have the same name. Their ad and CRM exports arrive in opposite orders.
-[Try the monthly report in n8n](https://github.com/pdfops/n8n-nodes-pdfops/tree/main/examples/client-reports) with built-in nodes, then render two drafts.
-[One account](examples/client-reports/C0120-2026-11-r1.pdf) has 20 leads at $42.10 each.
-[The other](examples/client-reports/C0145-2026-11-r1.pdf) has zero. Delete its row and both drafts stop before rendering.
-
 ## Operations
 
 Operations are grouped by resource: **Form** (Add Fields, Detect Fields, Fill, Inspect Fields, Make Fillable), **Document**
