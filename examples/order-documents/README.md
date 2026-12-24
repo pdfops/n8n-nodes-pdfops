@@ -27,7 +27,7 @@ Already have n8n? This short exercise uses built-in nodes. It prepares two JSON 
 
 Try removing a `ship` flag. The workflow stops for review. It also stops for a service-only order or mixed shipping units, since adding kits to metres would give a meaningless total. This example assumes one complete shipment and a shared customer address. Put units such as metres in the description so they print on the slip. For partial shipments use the actual shipment quantities, destination and a distinct shipment reference to avoid duplicate filenames.
 
-The [PDF exercise below](#try-it-on-a-test-webhook) uses a [separate workflow](workflow.png) and three fixed inputs so you can reproduce the original mistake as well as the fix.
+The [PDF exercise below](#try-it-on-a-test-webhook) uses a [separate workflow](workflow.webp) and three fixed inputs so you can reproduce the original mistake as well as the fix.
 
 ## Split the order before you render
 
@@ -71,7 +71,7 @@ unset ORDER_SECRET
 
 6. Open `my-warehouse.pdf`. Look for `Total units: 3.` and the new shipping note. Confirm that the original invoice still shows €271.92.
 
-![The n8n workflow validates the order, chooses a layout and returns a download or sends a stored copy](workflow.png)
+![The n8n workflow validates the order, chooses a layout and returns a download or sends a stored copy](workflow.webp)
 
 ## What happens if a step fails?
 

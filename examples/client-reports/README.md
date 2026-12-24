@@ -21,7 +21,7 @@ Two clients share the name **Harbor Studio**. The ad export lists them in one or
 
 ## Render the two drafts
 
-![n8n canvas with a manual trigger, monthly inputs, a batch check and a PDF renderer](workflow.png)
+![n8n canvas with a manual trigger, monthly inputs, a batch check and a PDF renderer](workflow.webp)
 
 In a separate workflow, import [the rendering version](render.json) using this URL.
 
