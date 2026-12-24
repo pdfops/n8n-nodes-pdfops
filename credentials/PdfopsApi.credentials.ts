@@ -44,6 +44,8 @@ export class PdfopsApi implements ICredentialType {
 			baseURL: 'https://pdfops.dev',
 			url: '/api/usage',
 			method: 'GET',
+			// As the node's own calls do: a redirect would carry the API key header to another origin.
+			disableFollowRedirect: true,
 		},
 	};
 }

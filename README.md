@@ -22,6 +22,34 @@ ask an instance owner or admin to enable and [install verified community nodes](
 
 **Self-hosted n8n** · Install `n8n-nodes-pdfops` under **Settings → Community Nodes → Install**.
 
+## Fill a sample form without a key
+
+[Watch the walkthrough and compare the finished PDF](https://pdfops.dev/pdf-api-for-n8n?utm_source=n8n&utm_medium=package&utm_campaign=n8n-two-field-form-fill&utm_content=readme#first-fill)
+or follow these steps in a new workflow.
+
+1. Connect **Manual Trigger** to **HTTP Request**. Use **GET** with
+   `https://pdfops.dev/application-form.pdf`. Set **Response Format** to **File**
+   and put the file in `data`.
+2. Connect **HTTP Request** directly to **PDFops**. Choose **Form → Fill**.
+   Leave **Input Binary Field** and **Output Binary Field** as `data`.
+   Turn on **Flatten** and paste this JSON into **Fields**.
+
+   ```json
+   {
+     "applicant_name": "Maya Okafor",
+     "email_addr": "maya.okafor@example.com"
+   }
+   ```
+
+3. Run the workflow. Open **Binary** in the Fill output and download `data`.
+   Open the PDF and check the name and email. The values should be visible
+   and the fields should no longer be editable.
+
+**Using your own blank?** Run **Form → Inspect Fields** on the original PDF
+to find its field names. Feed the original PDF into **Fill** on a separate
+branch. If you save the result to a folder, reopen that copy and check each
+value against the printed label before connecting live records.
+
 ## Which invoice is £11 out?
 
 In a new n8n workflow choose **Import from URL**. Copy the link to
@@ -65,10 +93,10 @@ Images to PDF, Text to PDF), **Security** (Protect, Unlock), **Metadata** (Get, 
 (Generate, Parse) and **Account** (Get Usage). Workflows built on 0.2.x keep their original five
 operations.
 
-Every PDF operation reads the input PDF from a binary field (default `data`).
-Operations that return a PDF write it to an output binary field (default `data`)
-and set `fileName` on the item JSON. The Convert operations other than Images to PDF take text
-instead of a binary input.
+For an existing PDF, the input binary field defaults to `data`. Operations
+that produce a PDF write it to an output binary field (default `data`) and set
+`fileName` on the item JSON. Invoice → Generate takes JSON. HTML to PDF and
+Text to PDF take text. Images to PDF combines the images from the incoming items.
 
 | Resource → Operation | What it does | Key parameters |
 | --- | --- | --- |
@@ -118,12 +146,14 @@ Turn on Read Scanned Pages (OCR) in Text → Extract or Text → Find to read pa
 Create a **PDFops API** credential with your API key (sent as `X-API-Key`).
 Select it for **Invoice → Parse**, **Read Scanned Pages (OCR)** and **Account → Get Usage**.
 For keyless operations, requests without a credential share the per-IP quota (100/month).
+OCR needs package 0.7.0 or newer and Invoice → Parse needs 0.8.0 or newer.
+Check your installed version if an option is missing.
 
 ## Example: invoice on every Stripe payment
 
 1. **Stripe Trigger** (`payment_intent.succeeded`)
 2. **PDFops**: Invoice → Generate, mapping customer and line items into the invoice JSON
-3. **Write Binary File** / email / upload the resulting PDF
+3. Save or email the PDF from the output binary field. Reopen the saved copy or the attachment to check it.
 
 More workflows and recipes: [pdfops.dev/pdf-api-for-n8n](https://pdfops.dev/pdf-api-for-n8n).
 

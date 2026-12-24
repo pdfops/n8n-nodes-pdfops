@@ -21,7 +21,7 @@ import { decodeApiBody, decodeApiError } from './decodeApiError';
 const BASE_URL = 'https://pdfops.dev';
 
 /** Sent as X-Pdfops-Client-Version — keep in step with n8n/package.json (asserted in tests). */
-const NODE_PACKAGE_VERSION = '0.8.2';
+const NODE_PACKAGE_VERSION = '0.8.3';
 
 /** A response header counts as true when its first comma-separated token is "true". */
 function headerTrue(value: unknown): boolean {
@@ -2028,7 +2028,7 @@ export class Pdfops implements INodeType {
 						fileName: (this.getNodeParameter('fileName', i) as string) || 'document.pdf',
 						property: this.getNodeParameter('outputBinaryPropertyName', i) as string,
 					};
-				} else if (DOC_OPS[operation]) {
+				} else if (Object.prototype.hasOwnProperty.call(DOC_OPS, operation)) {
 					const spec = DOC_OPS[operation];
 					const formData = new FormData();
 					formData.append(
@@ -2050,6 +2050,10 @@ export class Pdfops implements INodeType {
 						add('pages', this.getNodeParameter('pages', i));
 					} else if (operation === 'split') {
 						const mode = this.getNodeParameter('splitMode', i) as string;
+						// The value names both a parameter and a form field.
+						if (mode !== 'ranges' && mode !== 'every') {
+							throw new NodeOperationError(this.getNode(), 'Split By must be "ranges" or "every"', { itemIndex: i });
+						}
 						add(mode, this.getNodeParameter(mode, i));
 					} else if (operation === 'watermark') {
 						add('text', this.getNodeParameter('text', i));
@@ -2242,6 +2246,12 @@ export class Pdfops implements INodeType {
 					).parts;
 					if (!Array.isArray(parts)) {
 						throw new NodeOperationError(this.getNode(), 'Unexpected split response: no parts', {
+							itemIndex: i,
+						});
+					}
+					// Checked before any file is built: Buffer.from sizes a buffer from a non-string's "length".
+					if (parts.some((part) => typeof part?.pdf !== 'string')) {
+						throw new NodeOperationError(this.getNode(), 'Unexpected split response: a part has no PDF data', {
 							itemIndex: i,
 						});
 					}

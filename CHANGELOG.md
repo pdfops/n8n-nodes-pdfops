@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.8.3
+
+### Fixed
+
+- The credential test no longer follows redirects.
+- Split PDF stops with a plain error when the response has a part without PDF data, or when Split By holds a value other than Page Ranges or Chunk Size.
+- An unrecognised operation value is reported as an unknown operation.
+- Operations, parameter names and defaults are unchanged, and saved workflows with valid values run as before.
+
+### Documentation
+
+- The README has a two-field form fill you can run without a key, the two worked examples from the package repository, the package versions that OCR and Invoice > Parse need, and clearer wording on which operations take a PDF as input.
+
 ## 0.8.2
 
 ### Fixed
