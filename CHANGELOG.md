@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.8.4
+
+### Fixed
+
+- The search phrases for merge, combine, split, rotate, watermark, protect, unlock, invoice, OCR, HTML to PDF, image to PDF and PDF to text each carry a second spelling, which places PDFops higher in the nodes panel for those searches.
+- Searching for "sign pdf" or "signature" finds PDFops: Stamp > Edit draws a signature image on a page. This is not a certificate signature.
+- Operations, parameter names and defaults are unchanged.
+
 ## 0.8.3
 
 ### Fixed
