@@ -24,8 +24,21 @@ ask an instance owner or admin to enable and [install verified community nodes](
 
 ## Fill a sample form without a key
 
-[Watch the walkthrough and compare the finished PDF](https://pdfops.dev/pdf-api-for-n8n?utm_source=n8n&utm_medium=package&utm_campaign=n8n-two-field-form-fill&utm_content=readme#first-fill)
-or follow these steps in a new workflow.
+1. In an empty workflow, open **… → Import → From URL**. Paste
+   `https://pdfops.dev/n8n/fill-two-fields.n8n.json` and click **Import**.
+   For a file import, [download the workflow](https://pdfops.dev/n8n/fill-two-fields.n8n.json)
+   and choose **From file** or **Import JSON**, depending on your version.
+2. If n8n picked a saved credential, check which account it selected.
+   No key is required for this sample. Click **Execute workflow** to send the
+   blank application and two fictional values to PDFops. One run uses one
+   quota unit and sends no email.
+3. Open **Fill name and email** → **Binary** and download `data`. In
+   `filled-application.pdf`, check for **Maya Okafor** under Full name
+   and **maya.okafor@example.com** under Email.
+
+[Watch the walkthrough and compare the finished PDF](https://pdfops.dev/pdf-api-for-n8n?utm_source=n8n&utm_medium=package&utm_campaign=n8n-two-field-form-fill&utm_content=readme#first-fill).
+
+### Build the same workflow by hand
 
 1. Connect **Manual Trigger** to **HTTP Request**. Use **GET** with
    `https://pdfops.dev/application-form.pdf`. Set **Response Format** to **File**
